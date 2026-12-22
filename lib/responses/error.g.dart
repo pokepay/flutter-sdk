@@ -47,6 +47,22 @@ Map<String, dynamic> _$ProcessingErrorToJson(ProcessingError instance) =>
       'message': instance.message,
     };
 
+VeritransRequestError _$VeritransRequestErrorFromJson(
+        Map<String, dynamic> json) =>
+    VeritransRequestError(
+      status: json['status'] as String,
+      code: json['code'] as String,
+      message: json['message'] as String,
+    );
+
+Map<String, dynamic> _$VeritransRequestErrorToJson(
+        VeritransRequestError instance) =>
+    <String, dynamic>{
+      'message': instance.message,
+      'status': instance.status,
+      'code': instance.code,
+    };
+
 OAuthRequestError _$OAuthRequestErrorFromJson(Map<String, dynamic> json) =>
     OAuthRequestError(
       statusCode: (json['status_code'] as num).toInt(),

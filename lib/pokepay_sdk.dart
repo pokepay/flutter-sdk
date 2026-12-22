@@ -145,6 +145,10 @@ Future<T> invokeMethod<T>(T factory(dynamic data), String methodName,
       final OAuthRequestError err =
           OAuthRequestError.fromJson(jsonDecode(message));
       throw err;
+    } else if (code == "VeritransRequestError") {
+      final VeritransRequestError err =
+          VeritransRequestError.fromJson(jsonDecode(message));
+      throw err;
     } else {
       final ProcessingError err = ProcessingError.fromJson(jsonDecode(message));
       throw err;

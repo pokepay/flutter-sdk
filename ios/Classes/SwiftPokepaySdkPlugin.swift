@@ -107,6 +107,13 @@ class MethodCallTask {
             FlutterError(code: "OAuthRequestError", message: err, details: nil)
         )
     }
+    private func veritransRequestError(veritransError: VeritransError) {
+        let bytes = try! APIJSONEncoder().encode(veritransError)
+        let err = String(data: bytes, encoding: .utf8)
+        self.result(
+            FlutterError(code: "VeritransRequestError", message: err, details: nil)
+        )
+    }
     private func processingError(message: String) {
         let bytes = try! APIJSONEncoder().encode(ProcessingError(message: message))
         let err = String(data: bytes, encoding: .utf8)
@@ -142,6 +149,16 @@ class MethodCallTask {
                self.oauthRequestError(code: code, oauthError: oauthError)
            case .unknownError(let code, let oauthError):
                self.oauthRequestError(code: code ?? 0, oauthError: oauthError)
+           case .invalidJSON(let swiftError):
+               self.processingError(message: swiftError.localizedDescription)
+           }
+        case .failure(.responseError(let error as VeritransAPIError)):
+           switch error {
+           // The HTTP status is dropped because pokepaylib does not expose it on Android.
+           case .clientError(_, let veritransError),
+                .serverError(_, let veritransError),
+                .unknownError(_, let veritransError):
+               self.veritransRequestError(veritransError: veritransError)
            case .invalidJSON(let swiftError):
                self.processingError(message: swiftError.localizedDescription)
            }

@@ -113,6 +113,8 @@ import jp.pokepay.pokepaylib.OAuthAPI.Token.RefreshAccessToken;
 import jp.pokepay.pokepaylib.OAuthAPI.Token.TokenExchange;
 import jp.pokepay.pokepaylib.Responses.ExchangedToken;
 import jp.pokepay.pokepaylib.ExternalServiceAPI.Veritrans.GetVeritransToken;
+import jp.pokepay.pokepaylib.ExternalServiceAPI.Veritrans.VeritransError;
+import jp.pokepay.pokepaylib.ExternalServiceAPI.Veritrans.VeritransRequestError;
 import jp.pokepay.pokepaylib.Parameters.TransactionStrategy;
 import jp.pokepay.pokepaylib.Parameters.Gender;
 import jp.pokepay.pokepaylib.Parameters.Product;
@@ -254,6 +256,14 @@ public class PokepaySdkPlugin implements FlutterPlugin, MethodCallHandler {
         private UUID parseRequestId(String rawRequestId) {
             if (rawRequestId == null) return null;
             return UUID.fromString(rawRequestId);
+        }
+
+        // Jackson leaves missing fields null where iOS fails to decode. Such a body stays a
+        // ProcessingError on both, instead of a TypeError from Dart's non-null fields.
+        private boolean isCompleteVeritransError(Exception e) {
+            if (!(e instanceof VeritransRequestError)) return false;
+            VeritransError error = ((VeritransRequestError) e).error;
+            return error.status != null && error.code != null && error.message != null;
         }
 
         private TaskResult invokeMethod()  {
@@ -1134,6 +1144,17 @@ public class PokepaySdkPlugin implements FlutterPlugin, MethodCallHandler {
                     OAuthRequestError err = (OAuthRequestError) res.error;
                     String errorMessage = "{\"status_code\":" + err.statusCode +",\"error\":" + err.error.toString() + "}";
                     result.error("OAuthRequestError", errorMessage, null);
+                } else if (isCompleteVeritransError(res.error)) {
+                    VeritransError err = ((VeritransRequestError) res.error).error;
+                    JSONObject jsonObj = new JSONObject();
+                    try {
+                        jsonObj.put("status", err.status);
+                        jsonObj.put("code", err.code);
+                        jsonObj.put("message", err.message);
+                    } catch (JSONException e) {
+                        Log.e("pokepay_sdk", e.getMessage());
+                    }
+                    result.error("VeritransRequestError", jsonObj.toString(), null);
                 } else {
                     Writer writer = new StringWriter();
                     res.error.printStackTrace(new PrintWriter(writer));

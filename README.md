@@ -57,6 +57,31 @@ PokepayAPI(env: APIEnv.YOUR_ENV,accessToken: YOUR_ACCESS_TOKEN,);
 PokepayAPI api = PokepayAPI(env: APIEnv.YOUR_ENV,accessToken: YOUR_ACCESS_TOKEN,);
 Account createdAccount = await api.createAccount(name:your_wallet_name, privateMoneyId: your_private_money_id);
 ``` 
+4. Handle a card rejected by Veritrans
+
+`VeritransAPI.getVeritransToken` throws a `VeritransRequestError` with the `status`, `code` and `message` that Veritrans returned. The type and fields are the same on iOS and Android.
+
+`message` is English and not meant for end users, so map `code` to your own text:
+```flutter
+import 'package:pokepay_sdk/responses.dart';
+import 'package:pokepay_sdk/veritrans_api/veritrans.dart';
+
+try {
+  final token = await VeritransAPI().getVeritransToken(...);
+} on VeritransRequestError catch (e) {
+  switch (e.code) {
+    case 'invalid_card_expire':
+      showError('有効期限を確認してください');
+      break;
+    default:
+      showError('カードを登録できませんでした');
+  }
+} on ProcessingError {
+  // Any other failure, e.g. the device is offline
+  showError('しばらくしてからもう一度お試しください');
+}
+```
+`VeritransRequestError` extends `ProcessingError`, so catch it first. An existing `on ProcessingError` also catches it.
 
 ## Development
 
