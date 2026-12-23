@@ -75,6 +75,7 @@ void main(List<String> args) {
   checkPlatform(dartCalls, javaCases, 'Android (PokepaySdkPlugin.java)');
   checkPlatform(dartCalls, swiftCases, 'iOS (SwiftPokepaySdkPlugin.swift)');
   checkVersions(root);
+  checkVendoredModule(root);
 
   for (final w in warnings) {
     stdout.writeln('WARNING: $w');
@@ -275,6 +276,26 @@ bool anyDartCallSends(List<DartCall> dartCalls, String method, String key) {
 // バージョン一貫性
 // ---------------------------------------------------------------------------
 
+// vendoring 後、ネイティブ SDK は plugin と同じモジュールにコンパイルされるため
+// `import Pokepay` は "no such module" でビルドを壊す。
+// AutogenMethodHandlers.swift はコードジェネレータ生成物なので、
+// 再生成で復活しうる。ここで検出する。
+void checkVendoredModule(String root) {
+  final dir = Directory('$root/ios/Classes');
+  if (!dir.existsSync()) return;
+  for (final f in dir.listSync().whereType<File>()) {
+    if (!f.path.endsWith('.swift')) continue;
+    final hit = RegExp(r'^\s*import\s+Pokepay\s*$', multiLine: true)
+        .hasMatch(f.readAsStringSync());
+    if (hit) {
+      errors.add('${f.path} に `import Pokepay` が残っています。'
+          'ネイティブ SDK は ios/backend/ に vendoring され同一モジュールに '
+          'なったため、この import はビルドを壊します '
+          '(doc/native-source-vendoring.md)');
+    }
+  }
+}
+
 void checkVersions(String root) {
   final pubspec = File('$root/pubspec.yaml').readAsStringSync();
   final podspec = File('$root/ios/pokepay_sdk.podspec').readAsStringSync();
@@ -284,14 +305,24 @@ void checkVersions(String root) {
       RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec)?.group(1);
   final podVersion =
       RegExp(r"s\.version\s*=\s*'([^']+)'").firstMatch(podspec)?.group(1);
-  final podDep = RegExp(r"s\.dependency\s+'Pokepay',\s*'([^']+)'")
-      .firstMatch(podspec)
-      ?.group(1);
+  // ネイティブ iOS SDK は pod 依存ではなく ios/backend/ に vendoring された
+  // ソースなので、そのバージョンは SDKVersion.swift から読む。
+  final vendoredFile =
+      File('$root/ios/backend/Sources/Pokepay/SDKVersion.swift');
+  final podDep = vendoredFile.existsSync()
+      ? RegExp(r'SDKVersion:\s*String\s*=\s*"([^"]+)"')
+          .firstMatch(vendoredFile.readAsStringSync())
+          ?.group(1)
+      : null;
+  if (podDep == null) {
+    errors.add('vendoring された iOS SDK のバージョンを検出できませんでした '
+        '(ios/backend/Sources/Pokepay/SDKVersion.swift)');
+  }
   final gradleDep =
       RegExp(r'pokepaylib:([0-9][\w.\-]*)').firstMatch(gradle)?.group(1);
 
   stdout.writeln('versions: pubspec=$pubVersion podspec=$podVersion '
-      'Pokepay(pod)=$podDep pokepaylib(maven)=$gradleDep');
+      'Pokepay(vendored)=$podDep pokepaylib(maven)=$gradleDep');
 
   if (pubVersion == null || podVersion == null) {
     errors.add('バージョン表記を検出できませんでした '
