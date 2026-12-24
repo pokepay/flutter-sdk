@@ -1,3 +1,7 @@
+## 2.3.2
+* **Added `VeritransRequestError`**, thrown by `VeritransAPI.getVeritransToken` when Veritrans rejects a card, with the same `status`, `code` and `message` on iOS and Android. Previously iOS dropped these fields and Android buried them in a `ProcessingError` message. It extends `ProcessingError`, so an existing `on ProcessingError` still catches it; to handle rejected cards separately, catch `VeritransRequestError` first
+* On Android, the `message` of that error no longer contains the raw error JSON and stack trace. An app that parsed `code` out of that string must use `VeritransRequestError.code` instead
+
 ## 2.3.1
 * Fixed a `type 'String' is not a subtype of type 'Cashtray' in type cast` error when calling `toJson` on the `TokenInfo` that `getTokenInfo` returns for a cashtray QR. `getTokenInfo` returns an empty token for a cashtray, because the user who scanned it cannot read the cashtray itself, and `fromJson`/`toJson` now pass that token through instead of casting it
 
