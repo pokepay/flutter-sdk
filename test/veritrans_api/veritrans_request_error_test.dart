@@ -6,9 +6,8 @@ import 'package:pokepay_sdk/responses.dart';
 import 'package:pokepay_sdk/veritrans_api/veritrans.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
 
   void failWith(String code, String message) {
     messenger.setMockMethodCallHandler(channel, (call) async {
