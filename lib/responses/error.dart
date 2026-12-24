@@ -60,6 +60,27 @@ class ProcessingError extends Response {
   Map<String, dynamic> toJson() => _$ProcessingErrorToJson(this);
 }
 
+/// Extends [ProcessingError] so that apps written before this type existed,
+/// which catch [ProcessingError], keep catching rejected cards.
+@JsonSerializable()
+class VeritransRequestError extends ProcessingError {
+  final String status;
+  final String code;
+
+  VeritransRequestError({
+    required this.status,
+    required this.code,
+    required String message,
+  }) : super(message: message);
+
+  factory VeritransRequestError.fromJson(Map<String, dynamic> json) => _$VeritransRequestErrorFromJson(json);
+
+  Map<String, dynamic> toJson() => _$VeritransRequestErrorToJson(this);
+
+  @override
+  String toString() => this.toJson().toString();
+}
+
 @JsonSerializable()
 class OAuthRequestError extends Response {
   final int statusCode;
