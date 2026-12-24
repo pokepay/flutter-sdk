@@ -1,7 +1,10 @@
 import Flutter
 import UIKit
 import APIKit
-import Pokepay
+// ネイティブ iOS SDK は ios/backend/ に vendoring され、この plugin と同じ
+// モジュールにコンパイルされる。そのため `import Pokepay` は不要で、
+// 書くと "no such module 'Pokepay'" でビルドが失敗する。
+// doc/native-source-vendoring.md 参照。
 import Foundation
 
 private class APIJSONEncoder : JSONEncoder, @unchecked Sendable {

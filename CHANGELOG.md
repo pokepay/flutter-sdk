@@ -1,3 +1,10 @@
+## 2.4.0
+* **The iOS native SDK is now vendored as source instead of resolved as a CocoaPods dependency.** CocoaPods Trunk became read-only on 2026-12-02, so no `Pokepay` pod newer than 2.3.0 can ever be published there, and a podspec's `s.dependency` cannot name a git source on a consuming app's behalf. `ios/backend/Sources` now holds the `pokepay/ios-sdk` source (currently 2.3.0, identical to what 2.3.1 resolved) and the podspec compiles it directly
+* Apps need no Podfile changes. `APIKit` is still resolved from CocoaPods, and the iOS 15.0 `post_install` hook introduced in 2.3.0 is still required
+* The vendored SDK now compiles into the plugin's own module, so there is no separate `Pokepay` module on iOS and `import Pokepay` has been removed from the plugin's Swift. Everything `public` in the native SDK is now public API of the `pokepay_sdk` pod; an app that also depends on the `Pokepay` pod directly would link two copies of those symbols
+* No Dart-facing API changed. This release exists to unblock shipping future native SDK versions, which were otherwise unreachable
+* This is an interim measure. The longer-term path is Swift Package Manager support, which requires raising the minimum Flutter version -- see `doc/native-source-vendoring.md`
+
 ## 2.3.1
 * Fixed a `type 'String' is not a subtype of type 'Cashtray' in type cast` error when calling `toJson` on the `TokenInfo` that `getTokenInfo` returns for a cashtray QR. `getTokenInfo` returns an empty token for a cashtray, because the user who scanned it cannot read the cashtray itself, and `fromJson`/`toJson` now pass that token through instead of casting it
 
